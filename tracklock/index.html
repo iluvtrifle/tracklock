@@ -50,7 +50,7 @@
   <!-- Navigation Tabs -->
   <nav class="max-w-4xl mx-auto px-4 mt-4 flex gap-2 overflow-x-auto pb-1">
     <button onclick="switchTab('round')" id="tab-round" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 whitespace-nowrap">Current Round</button>
-    <button onclick="switchTab('archive')" id="tab-archive" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Locked Songs (<span id="lockedCountBadge">0</span>)</button>
+    <button onclick="switchTab('archive')" id="tab-archive" class="tab-btn hidden px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Locked Songs (<span id="lockedCountBadge">0</span>)</button>
     <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Admin</button>
   </nav>
 
@@ -304,11 +304,15 @@
       renderAll();
     }
 
-    function updateAdminUI() {
+        function updateAdminUI() {
       document.getElementById("adminLockScreen").classList.toggle("hidden", isAdmin);
       document.getElementById("adminControls").classList.toggle("hidden", !isAdmin);
       document.getElementById("spotifyStatusBtn").classList.toggle("hidden", !isAdmin);
       document.getElementById("createPlaylistBtn").classList.toggle("hidden", !isAdmin);
+      document.getElementById("tab-archive").classList.toggle("hidden", !isAdmin);
+      if (!isAdmin && !document.getElementById("view-archive").classList.contains("hidden")) {
+        switchTab("round");
+      }
     }
 
     // ---- INIT ----
