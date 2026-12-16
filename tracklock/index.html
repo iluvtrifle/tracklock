@@ -25,16 +25,16 @@
         <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-lg">TL</div>
         <div>
           <h1 class="font-bold text-lg leading-tight tracking-tight">TrackLock</h1>
-          <div id="syncBadge" class="text-[11px] text-amber-400 font-medium">Local Mode (Add Firebase to sync)</div>
+          <div id="syncBadge" class="text-[11px] text-amber-400 font-medium">Connecting...</div>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="spotifyStatusBtn" onclick="switchTab('admin')" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5">
+        <input id="playerNameInput" type="text" placeholder="Your name" class="hidden sm:block w-32 text-xs px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+        <button id="spotifyStatusBtn" onclick="switchTab('admin')" class="hidden text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5">
           <span id="spotifyDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="spotifyLabel">Spotify: Demo</span>
+          <span id="spotifyLabel">Spotify: Off</span>
         </button>
-        <input id="playerNameInput" type="text" placeholder="Your name" class="hidden sm:block w-28 text-xs px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
       </div>
     </div>
   </header>
@@ -51,7 +51,7 @@
   <nav class="max-w-4xl mx-auto px-4 mt-4 flex gap-2 overflow-x-auto pb-1">
     <button onclick="switchTab('round')" id="tab-round" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 whitespace-nowrap">Current Round</button>
     <button onclick="switchTab('archive')" id="tab-archive" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Locked Songs (<span id="lockedCountBadge">0</span>)</button>
-    <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Admin & Spotify</button>
+    <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Admin</button>
   </nav>
 
   <!-- Main Content -->
@@ -62,7 +62,6 @@
 
     <!-- TAB: CURRENT ROUND -->
     <section id="view-round" class="space-y-5">
-      <!-- Round Selector & Card -->
       <div class="glass rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -73,23 +72,25 @@
             <h2 id="roundTitle" class="text-2xl font-bold text-white">Round 1: Guilty Pleasures</h2>
             <p id="roundPrompt" class="text-sm text-slate-400 mt-1">Songs you secretly love and will defend to the end.</p>
           </div>
-          <button onclick="createPlaylistForCurrentRound()" class="btn-primary text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+          <button id="createPlaylistBtn" onclick="createPlaylistForCurrentRound()" class="hidden btn-primary text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5">
             <span>♫</span> Make Spotify Playlist
           </button>
         </div>
 
-        <!-- Playlist Result Box -->
         <div id="playlistResultBox" class="hidden bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3.5 text-sm space-y-2"></div>
       </div>
 
       <!-- Submit Song Box -->
       <div id="submitSection" class="glass rounded-2xl p-5 space-y-4">
         <h3 class="font-bold text-base">Submit a Song</h3>
-        <div class="flex gap-2">
-          <input id="songSearchInput" type="text" placeholder="Search song or artist (e.g., Daft Punk, Fleetwood Mac)..." onkeydown="if(event.key==='Enter') searchSongs()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          <button onclick="searchSongs()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold">Search</button>
+        <div id="alreadySubmittedBox" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 text-sm text-emerald-200"></div>
+        <div id="searchControls" class="space-y-3">
+          <div class="relative">
+            <input id="songSearchInput" type="text" autocomplete="off" oninput="onSearchType()" placeholder="Start typing a song or artist..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <div id="searchSpinner" class="hidden absolute right-3 top-3 text-xs text-slate-400">Searching...</div>
+          </div>
+          <div id="searchResults" class="space-y-2"></div>
         </div>
-        <div id="searchResults" class="space-y-2"></div>
       </div>
 
       <!-- Submissions List -->
@@ -108,7 +109,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-bold">Locked Song Archive</h2>
-            <p class="text-xs text-slate-400 mt-0.5">None of these songs can be submitted again until an Admin resets the song list.</p>
+            <p class="text-xs text-slate-400 mt-0.5">These songs are locked and cannot be reused until an Admin resets the song list.</p>
           </div>
           <input id="archiveFilter" oninput="renderArchive()" type="text" placeholder="Filter locked songs..." class="text-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
         </div>
@@ -116,51 +117,65 @@
       </div>
     </section>
 
-    <!-- TAB: ADMIN & SPOTIFY -->
+    <!-- TAB: ADMIN (PIN GATED) -->
     <section id="view-admin" class="hidden space-y-5">
-      <!-- Spotify Connection -->
-      <div class="glass rounded-2xl p-5 space-y-3">
-        <h2 class="text-lg font-bold">1. Spotify Web API Setup</h2>
-        <p class="text-xs text-slate-400">Paste your Client ID from <a href="https://developer.spotify.com/dashboard" target="_blank" class="text-emerald-400 underline">developer.spotify.com</a>. Make sure this exact page URL is added to your app's <b>Redirect URIs</b>:</p>
-        <div class="text-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 font-mono text-emerald-300 select-all" id="redirectUriDisplay"></div>
-        <div class="flex flex-wrap gap-2">
-          <input id="spotifyClientIdInput" type="text" placeholder="Paste Spotify Client ID" class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          <button onclick="connectSpotify()" class="btn-primary text-sm px-5 py-2 rounded-xl">Connect Spotify</button>
-          <button onclick="disconnectSpotify()" class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">Disconnect</button>
-        </div>
+      <!-- PIN Lock Screen -->
+      <div id="adminLockScreen" class="glass rounded-2xl p-6 max-w-sm mx-auto text-center space-y-4">
+        <div class="text-lg font-bold">Admin Access</div>
+        <p class="text-xs text-slate-400">Enter the Admin PIN to manage rounds, connect Spotify, or reset the locked song list.</p>
+        <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') unlockAdmin()" class="w-full text-center tracking-widest bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        <button onclick="unlockAdmin()" class="w-full btn-primary text-sm py-2.5 rounded-xl">Unlock Admin</button>
       </div>
 
-      <!-- Firebase Connection Info -->
-      <div class="glass rounded-2xl p-5 space-y-3">
-        <h2 class="text-lg font-bold">2. Shared Database (Firebase Firestore)</h2>
-        <p class="text-xs text-slate-400">Status of your real-time Firebase Firestore connection:</p>
-        <div id="firebaseStatusDetail" class="text-xs font-mono bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-amber-300"></div>
-      </div>
-
-      <!-- Round Management -->
-      <div class="glass rounded-2xl p-5 space-y-4">
-        <h2 class="text-lg font-bold">3. Admin Round Controls</h2>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="setRoundPhase('submissions')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Open Submissions</button>
-          <button onclick="setRoundPhase('voting')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Open Voting</button>
-          <button onclick="setRoundPhase('results')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">Show Results</button>
+      <!-- Unlocked Admin Controls -->
+      <div id="adminControls" class="hidden space-y-5">
+        <div class="flex justify-end">
+          <button onclick="lockAdmin()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Lock Admin</button>
         </div>
 
-        <div class="border-t border-slate-800 pt-4 space-y-2.5">
-          <h3 class="text-sm font-semibold">Create New Round</h3>
-          <div class="grid sm:grid-cols-2 gap-2">
-            <input id="newRoundTitle" type="text" placeholder="Round title (e.g., 90s Bangers)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-            <input id="newRoundPrompt" type="text" placeholder="Short description / prompt" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <!-- Spotify Connection -->
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-bold">1. Spotify Playlist Connection (Admin Only)</h2>
+          <p class="text-xs text-slate-400">Friends can search without logging in. Connect your Spotify account here only when you want to generate a playlist.</p>
+          <div class="text-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 font-mono text-emerald-300 select-all" id="redirectUriDisplay"></div>
+          <div class="flex flex-wrap gap-2">
+            <input id="spotifyClientIdInput" type="text" placeholder="Paste Spotify Client ID" class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <button onclick="connectSpotify()" class="btn-primary text-sm px-5 py-2 rounded-xl">Connect Spotify</button>
+            <button onclick="disconnectSpotify()" class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">Disconnect</button>
           </div>
-          <button onclick="createNewRound()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold">+ Add Round</button>
         </div>
 
-        <div class="border-t border-slate-800 pt-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="text-sm font-bold text-rose-400">Danger Zone: Reset Song List</h3>
-            <p class="text-xs text-slate-400">Unlocks all previously used songs so they can be submitted again.</p>
+        <!-- Firebase Status -->
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-bold">2. Shared Database (Firebase Firestore)</h2>
+          <div id="firebaseStatusDetail" class="text-xs font-mono bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-amber-300"></div>
+        </div>
+
+        <!-- Round Management -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h2 class="text-lg font-bold">3. Round Controls</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setRoundPhase('submissions')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Open Submissions</button>
+            <button onclick="setRoundPhase('voting')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Open Voting (Reveals Songs)</button>
+            <button onclick="setRoundPhase('results')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">Show Results</button>
           </div>
-          <button onclick="openResetModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Reset Song List</button>
+
+          <div class="border-t border-slate-800 pt-4 space-y-2.5">
+            <h3 class="text-sm font-semibold">Create New Round</h3>
+            <div class="grid sm:grid-cols-2 gap-2">
+              <input id="newRoundTitle" type="text" placeholder="Round title (e.g., 90s Bangers)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+              <input id="newRoundPrompt" type="text" placeholder="Short description / prompt" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <button onclick="createNewRound()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold">+ Add Round</button>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-rose-400">Danger Zone: Reset Song List</h3>
+              <p class="text-xs text-slate-400">Unlocks all previously used songs so they can be submitted again.</p>
+            </div>
+            <button onclick="openResetModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Reset Song List</button>
+          </div>
         </div>
       </div>
     </section>
@@ -179,12 +194,14 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (v10 Compat for single-file simplicity) -->
+  <!-- Firebase SDK (v10 Compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // Your Firebase Config (connected to tracklock-league)
+    // Change this to your own private Admin PIN
+    const ADMIN_PIN = "1234";
+
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAQenu05U_76bxLtnhAOvgZp_MOcuqWUUc",
       authDomain: "tracklock-league.firebaseapp.com",
@@ -194,24 +211,10 @@
       appId: "1:469575444966:web:de2036393ce2b68c524e27"
     };
 
-    const STORAGE_KEY = "tracklock_state_v1";
+    const STORAGE_KEY = "tracklock_state_v2";
     const SPOTIFY_TOKEN_KEY = "tracklock_spotify_token";
     const SPOTIFY_CLIENT_KEY = "tracklock_spotify_client_id";
-
-    const DEMO_CATALOG = [
-      { id: "4cOdK2wGLETKBW3PvgPWqT", title: "Never Gonna Give You Up", artist: "Rick Astley", album: "Whenever You Need Somebody", uri: "spotify:track:4cOdK2wGLETKBW3PvgPWqT" },
-      { id: "0VjIjW4GlUZAMYd2vXMi3b", title: "Blinding Lights", artist: "The Weeknd", album: "After Hours", uri: "spotify:track:0VjIjW4GlUZAMYd2vXMi3b" },
-      { id: "5ChkMS8OtdzJeqyybCc9R5", title: "Billie Jean", artist: "Michael Jackson", album: "Thriller", uri: "spotify:track:5ChkMS8OtdzJeqyybCc9R5" },
-      { id: "2takcwOaAZWiXQijPHIx7B", title: "Time is Running Out", artist: "Muse", album: "Absolution", uri: "spotify:track:2takcwOaAZWiXQijPHIx7B" },
-      { id: "08mG3Y1vljYA6bvDt4Wqkj", title: "Back In Black", artist: "AC/DC", album: "Back In Black", uri: "spotify:track:08mG3Y1vljYA6bvDt4Wqkj" },
-      { id: "4u7EnebtmKWzUH433cf5Qv", title: "Bohemian Rhapsody", artist: "Queen", album: "A Night at the Opera", uri: "spotify:track:4u7EnebtmKWzUH433cf5Qv" },
-      { id: "0eGsygTp906u18L0Oimnem", title: "Mr. Brightside", artist: "The Killers", album: "Hot Fuss", uri: "spotify:track:0eGsygTp906u18L0Oimnem" },
-      { id: "2WfaOiMkCvy7F5fcp2zZ8L", title: "Take On Me", artist: "a-ha", album: "Hunting High and Low", uri: "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L" },
-      { id: "7pKfPomDks8e1j9L9sN8cA", title: "Imagine", artist: "John Lennon", album: "Imagine", uri: "spotify:track:7pKfPomDks8e1j9L9sN8cA" },
-      { id: "5TRPicyLGbAF2LGBFbHGvO", title: "Dreams", artist: "Fleetwood Mac", album: "Rumours", uri: "spotify:track:5TRPicyLGbAF2LGBFbHGvO" },
-      { id: "3n3Ppam7vgaVa1iaRUc9Lp", title: "One More Time", artist: "Daft Punk", album: "Discovery", uri: "spotify:track:3n3Ppam7vgaVa1iaRUc9Lp" },
-      { id: "6habFhsOp2NvshLv26DqMb", title: "Señorita", artist: "Shawn Mendes & Camila Cabello", album: "Romance", uri: "spotify:track:6habFhsOp2NvshLv26DqMb" }
-    ];
+    const ADMIN_SESSION_KEY = "tracklock_admin_unlocked";
 
     const DEFAULT_STATE = {
       currentRoundId: "round-1",
@@ -224,7 +227,7 @@
           submissions: []
         }
       ],
-      lockedSongs: {}
+      lockedSongs: {} // Stored ONCE per trackId: { id, normKey, title, artist, uri, image, submittedBy, roundId, roundTitle }
     };
 
     let state = structuredClone(DEFAULT_STATE);
@@ -232,7 +235,9 @@
     let docRef = null;
     let spotifyToken = localStorage.getItem(SPOTIFY_TOKEN_KEY) || "";
     let spotifyClientId = localStorage.getItem(SPOTIFY_CLIENT_KEY) || "";
+    let isAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
     let lastSearchResults = [];
+    let searchTimer = null;
 
     function normalizeKey(artist, title) {
       return `${artist}__${title}`.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -241,9 +246,22 @@
     function getPlayerName() {
       const desktop = document.getElementById("playerNameInput").value.trim();
       const mobile = document.getElementById("playerNameInputMobile").value.trim();
-      const name = desktop || mobile || localStorage.getItem("tracklock_player_name") || "Friend";
-      localStorage.setItem("tracklock_player_name", name);
-      return name;
+      return desktop || mobile || localStorage.getItem("tracklock_player_name") || "";
+    }
+
+    function findLockedSong(trackId, normKey) {
+      const entries = Object.values(state.lockedSongs || {});
+      return entries.find(item => item.id === trackId || item.normKey === normKey || normalizeKey(item.artist, item.title) === normKey) || null;
+    }
+
+    function getUniqueLockedEntries() {
+      const seen = new Set();
+      return Object.entries(state.lockedSongs || {}).filter(([, item]) => {
+        const uniqueKey = item.id || normalizeKey(item.artist, item.title);
+        if (seen.has(uniqueKey)) return false;
+        seen.add(uniqueKey);
+        return true;
+      });
     }
 
     function showAlert(msg, type = "error") {
@@ -258,19 +276,54 @@
       el.classList.remove("hidden");
     }
 
+    function artworkTag(url, alt = "") {
+      if (url) {
+        return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-800 border border-slate-700" loading="lazy" />`;
+      }
+      return `<div class="w-11 h-11 rounded-lg shrink-0 bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500 text-sm">♫</div>`;
+    }
+
+    // ---- ADMIN PIN ----
+    function unlockAdmin() {
+      const entered = document.getElementById("adminPinInput").value.trim();
+      if (entered === ADMIN_PIN) {
+        isAdmin = true;
+        sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
+        document.getElementById("adminPinInput").value = "";
+        updateAdminUI();
+        renderAll();
+      } else {
+        showAlert("Incorrect Admin PIN.", "error");
+      }
+    }
+
+    function lockAdmin() {
+      isAdmin = false;
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      updateAdminUI();
+      renderAll();
+    }
+
+    function updateAdminUI() {
+      document.getElementById("adminLockScreen").classList.toggle("hidden", isAdmin);
+      document.getElementById("adminControls").classList.toggle("hidden", !isAdmin);
+      document.getElementById("spotifyStatusBtn").classList.toggle("hidden", !isAdmin);
+      document.getElementById("createPlaylistBtn").classList.toggle("hidden", !isAdmin);
+    }
+
     // ---- INIT ----
     function init() {
       const savedName = localStorage.getItem("tracklock_player_name") || "";
       document.getElementById("playerNameInput").value = savedName;
       document.getElementById("playerNameInputMobile").value = savedName;
-      document.getElementById("playerNameInput").addEventListener("input", e => {
-        document.getElementById("playerNameInputMobile").value = e.target.value;
-        localStorage.setItem("tracklock_player_name", e.target.value.trim());
-      });
-      document.getElementById("playerNameInputMobile").addEventListener("input", e => {
-        document.getElementById("playerNameInput").value = e.target.value;
-        localStorage.setItem("tracklock_player_name", e.target.value.trim());
-      });
+      const syncName = (val) => {
+        document.getElementById("playerNameInput").value = val;
+        document.getElementById("playerNameInputMobile").value = val;
+        localStorage.setItem("tracklock_player_name", val.trim());
+        renderAll();
+      };
+      document.getElementById("playerNameInput").addEventListener("input", e => syncName(e.target.value));
+      document.getElementById("playerNameInputMobile").addEventListener("input", e => syncName(e.target.value));
 
       const redirectUri = window.location.origin + window.location.pathname;
       document.getElementById("redirectUriDisplay").textContent = redirectUri;
@@ -278,6 +331,7 @@
 
       handleSpotifyCallback();
       updateSpotifyBadge();
+      updateAdminUI();
 
       if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey) {
         try {
@@ -302,7 +356,6 @@
           loadLocalState();
         }
       } else {
-        document.getElementById("firebaseStatusDetail").textContent = "Not connected — currently saving only to this browser.";
         loadLocalState();
       }
     }
@@ -342,8 +395,8 @@
 
     function renderAll() {
       const round = getCurrentRound();
-      const lockedEntries = Object.values(state.lockedSongs || {});
-      document.getElementById("lockedCountBadge").textContent = lockedEntries.length;
+      const uniqueLocked = getUniqueLockedEntries();
+      document.getElementById("lockedCountBadge").textContent = uniqueLocked.length;
 
       const sel = document.getElementById("roundSelector");
       sel.innerHTML = state.rounds.map(r => `<option value="${r.id}" ${r.id === round.id ? "selected" : ""}>${escapeHtml(r.title)}</option>`).join("");
@@ -361,29 +414,73 @@
       phaseBadge.textContent = label;
       phaseBadge.className = `text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full ${cls}`;
 
-      document.getElementById("submitSection").classList.toggle("hidden", round.phase !== "submissions");
-      document.getElementById("subCount").textContent = (round.submissions || []).length;
-      document.getElementById("voteHint").textContent = round.phase === "voting" ? "Tap +1 Vote on your favorite tracks" : round.phase === "results" ? "Sorted by votes" : "";
+      const player = getPlayerName().toLowerCase();
+      const mySub = player ? (round.submissions || []).find(s => (s.submittedBy || "").toLowerCase() === player) : null;
 
-      renderSubmissions(round);
-      renderArchive();
+      document.getElementById("submitSection").classList.toggle("hidden", round.phase !== "submissions");
+      const alreadyBox = document.getElementById("alreadySubmittedBox");
+      const searchControls = document.getElementById("searchControls");
+      if (mySub && round.phase === "submissions") {
+        alreadyBox.classList.remove("hidden");
+        alreadyBox.innerHTML = `You already submitted <b>${escapeHtml(mySub.title)}</b> by ${escapeHtml(mySub.artist)} for this round. One song per player!`;
+        searchControls.classList.add("hidden");
+      } else {
+        alreadyBox.classList.add("hidden");
+        searchControls.classList.remove("hidden");
+      }
+
+      document.getElementById("subCount").textContent = (round.submissions || []).length;
+      document.getElementById("voteHint").textContent =
+        round.phase === "voting" ? "Tap +1 Vote on your favorite tracks" :
+        round.phase === "results" ? "Sorted by votes" :
+        "Other players' songs are hidden until Voting opens";
+
+      renderSubmissions(round, player);
+      renderArchive(uniqueLocked);
     }
 
-    function renderSubmissions(round) {
+    function renderSubmissions(round, playerLower) {
       const container = document.getElementById("submissionsList");
-      let subs = [...(round.submissions || [])];
-      if (subs.length === 0) {
+      const allSubs = [...(round.submissions || [])];
+
+      if (allSubs.length === 0) {
         container.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">No songs submitted yet. Search above to add the first track!</div>`;
         return;
       }
-      if (round.phase === "results") {
-        subs.sort((a, b) => (b.votes || 0) - (a.votes || 0));
+
+      // During submissions phase, hide other players' songs (unless you're Admin)
+      if (round.phase === "submissions" && !isAdmin) {
+        const mine = allSubs.filter(s => playerLower && (s.submittedBy || "").toLowerCase() === playerLower);
+        const hiddenCount = allSubs.length - mine.length;
+        container.innerHTML =
+          mine.map(s => `
+            <div class="flex items-center justify-between gap-3 bg-slate-900/70 border border-emerald-500/30 rounded-xl p-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${artworkTag(s.image, s.title)}
+                <div class="min-w-0">
+                  <div class="font-semibold text-sm text-white truncate">${escapeHtml(s.title)}</div>
+                  <div class="text-xs text-slate-400 truncate">${escapeHtml(s.artist)} · <span class="text-emerald-400">Your submission</span></div>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 shrink-0">Locked in</span>
+            </div>
+          `).join("") +
+          (hiddenCount > 0 ? `<div class="text-xs text-slate-400 bg-slate-900/40 border border-dashed border-slate-700 rounded-xl p-3.5 text-center">${hiddenCount} other song${hiddenCount === 1 ? "" : "s"} submitted so far — hidden until Admin opens Voting.</div>` : "");
+        return;
       }
-      container.innerHTML = subs.map((s, idx) => `
+
+      if (round.phase === "results") {
+        allSubs.sort((a, b) => (b.votes || 0) - (a.votes || 0));
+      }
+
+      container.innerHTML = allSubs.map((s, idx) => `
         <div class="flex items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-          <div class="min-w-0">
-            <div class="font-semibold text-sm text-white truncate">${round.phase === "results" ? `#${idx + 1} ` : ""}${escapeHtml(s.title)}</div>
-            <div class="text-xs text-slate-400 truncate">${escapeHtml(s.artist)} · submitted by <span class="text-slate-200">${escapeHtml(s.submittedBy)}</span></div>
+          <div class="flex items-center gap-3 min-w-0">
+            ${artworkTag(s.image, s.title)}
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-white truncate">${round.phase === "results" ? `#${idx + 1} ` : ""}${escapeHtml(s.title)}</div>
+              <div class="text-xs text-slate-400 truncate">${escapeHtml(s.artist)}${round.phase === "results" || isAdmin ? ` · submitted by <span class="text-slate-200">${escapeHtml(s.submittedBy)}</span>` : ""}</div>
+            </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400">${s.votes || 0} votes</span>
@@ -393,34 +490,51 @@
       `).join("");
     }
 
-    function renderArchive() {
+    function renderArchive(uniqueEntries) {
+      const entries = uniqueEntries || getUniqueLockedEntries();
       const filter = (document.getElementById("archiveFilter").value || "").toLowerCase();
-      const entries = Object.entries(state.lockedSongs || {}).filter(([, item]) =>
-        item.title.toLowerCase().includes(filter) || item.artist.toLowerCase().includes(filter) || (item.submittedBy || "").toLowerCase().includes(filter)
+      const filtered = entries.filter(([, item]) =>
+        item.title.toLowerCase().includes(filter) ||
+        item.artist.toLowerCase().includes(filter) ||
+        (item.submittedBy || "").toLowerCase().includes(filter)
       );
       const container = document.getElementById("archiveList");
-      if (entries.length === 0) {
+      if (filtered.length === 0) {
         container.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">No locked songs yet.</div>`;
         return;
       }
-      container.innerHTML = entries.map(([key, item]) => `
+      container.innerHTML = filtered.map(([key, item]) => `
         <div class="flex items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-          <div class="min-w-0">
-            <div class="font-semibold text-sm text-white truncate">${escapeHtml(item.title)}</div>
-            <div class="text-xs text-slate-400 truncate">${escapeHtml(item.artist)} · locked in ${escapeHtml(item.roundTitle || "previous round")} by ${escapeHtml(item.submittedBy || "Unknown")}</div>
+          <div class="flex items-center gap-3 min-w-0">
+            ${artworkTag(item.image, item.title)}
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-white truncate">${escapeHtml(item.title)}</div>
+              <div class="text-xs text-slate-400 truncate">${escapeHtml(item.artist)} · locked in ${escapeHtml(item.roundTitle || "previous round")}</div>
+            </div>
           </div>
-          <button onclick="unlockSingleSong('${key}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 shrink-0">Unlock</button>
+          ${isAdmin
+            ? `<button onclick="unlockSingleSong('${key}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 shrink-0">Unlock</button>`
+            : `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 shrink-0">Locked</span>`}
         </div>
       `).join("");
     }
 
-    // ---- SEARCH & SUBMIT ----
-        async function searchSongs() {
+    // ---- LIVE TYPEAHEAD SEARCH ----
+    function onSearchType() {
+      clearTimeout(searchTimer);
       const q = document.getElementById("songSearchInput").value.trim();
       const container = document.getElementById("searchResults");
-      if (!q) return;
+      if (q.length < 2) {
+        container.innerHTML = "";
+        document.getElementById("searchSpinner").classList.add("hidden");
+        return;
+      }
+      document.getElementById("searchSpinner").classList.remove("hidden");
+      searchTimer = setTimeout(() => searchSongs(q), 350);
+    }
 
-      container.innerHTML = `<div class="text-xs text-slate-400 py-2">Searching Spotify...</div>`;
+    async function searchSongs(q) {
+      const container = document.getElementById("searchResults");
       try {
         const res = await fetch(`/.netlify/functions/spotify-search?q=${encodeURIComponent(q)}`);
         if (!res.ok) throw new Error("Function returned " + res.status);
@@ -428,50 +542,67 @@
         lastSearchResults = data.tracks || [];
       } catch (err) {
         console.error(err);
-        showAlert("Live Spotify search unavailable — showing Demo catalog instead.", "info");
-        lastSearchResults = DEMO_CATALOG.filter(t => (t.title + " " + t.artist).toLowerCase().includes(q.toLowerCase()));
+        lastSearchResults = [];
+        container.innerHTML = `<div class="text-xs text-rose-400 py-2">Live Spotify search unavailable right now.</div>`;
+        document.getElementById("searchSpinner").classList.add("hidden");
+        return;
       }
+      document.getElementById("searchSpinner").classList.add("hidden");
 
       if (lastSearchResults.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-500 py-2">No tracks found. Try another search.</div>`;
+        container.innerHTML = `<div class="text-xs text-slate-500 py-2">No tracks found.</div>`;
         return;
       }
 
       container.innerHTML = lastSearchResults.map((t, i) => {
-        const key = normalizeKey(t.artist, t.title);
-        const locked = state.lockedSongs?.[t.id] || state.lockedSongs?.[key];
+        const normKey = normalizeKey(t.artist, t.title);
+        const locked = findLockedSong(t.id, normKey);
         return `
-          <div class="flex items-center justify-between gap-3 bg-slate-900 border ${locked ? "border-rose-500/40" : "border-slate-800"} rounded-xl p-3">
-            <div class="min-w-0">
-              <div class="font-semibold text-sm text-white truncate">${escapeHtml(t.title)}</div>
-              <div class="text-xs text-slate-400 truncate">${escapeHtml(t.artist)}</div>
-              ${locked ? `<div class="text-[11px] text-rose-400 mt-0.5">Locked — used by ${escapeHtml(locked.submittedBy)} in ${escapeHtml(locked.roundTitle)}</div>` : ""}
+          <div class="flex items-center justify-between gap-3 bg-slate-900 border ${locked ? "border-rose-500/40" : "border-slate-800 hover:border-slate-600"} rounded-xl p-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+              ${artworkTag(t.image, t.title)}
+              <div class="min-w-0">
+                <div class="font-semibold text-sm text-white truncate">${escapeHtml(t.title)}</div>
+                <div class="text-xs text-slate-400 truncate">${escapeHtml(t.artist)}</div>
+                ${locked ? `<div class="text-[11px] text-rose-400 mt-0.5">Already used in ${escapeHtml(locked.roundTitle)}</div>` : ""}
+              </div>
             </div>
-            <button onclick="submitTrack(${i})" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-lg ${locked ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "btn-primary"}">${locked ? "Locked" : "Submit"}</button>
+            <button onclick="submitTrack(${i})" ${locked ? "disabled" : ""} class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-lg ${locked ? "bg-rose-500/15 text-rose-300 border border-rose-500/30 cursor-not-allowed" : "btn-primary"}">${locked ? "Locked" : "Submit"}</button>
           </div>
         `;
       }).join("");
     }
 
     function submitTrack(idx) {
-      const track = lastSearchResults[idx];
-      if (!track) return;
-      const round = getCurrentRound();
-      const normKey = normalizeKey(track.artist, track.title);
-      const existing = state.lockedSongs?.[track.id] || state.lockedSongs?.[normKey];
-
-      if (existing) {
-        showAlert(`"${track.title}" by ${track.artist} is already locked! Submitted by ${existing.submittedBy} in ${existing.roundTitle}. An Admin must reset the song list before it can be used again.`, "error");
+      const player = getPlayerName();
+      if (!player) {
+        showAlert("Enter your name at the top before submitting a song!", "error");
         return;
       }
 
-      const player = getPlayerName();
+      const round = getCurrentRound();
+      const alreadySubmitted = (round.submissions || []).find(s => (s.submittedBy || "").toLowerCase() === player.toLowerCase());
+      if (alreadySubmitted) {
+        showAlert(`You already submitted "${alreadySubmitted.title}" for this round.`, "error");
+        return;
+      }
+
+      const track = lastSearchResults[idx];
+      if (!track) return;
+      const normKey = normalizeKey(track.artist, track.title);
+      const existing = findLockedSong(track.id, normKey);
+      if (existing) {
+        showAlert(`"${track.title}" by ${track.artist} is already locked from ${existing.roundTitle}.`, "error");
+        return;
+      }
+
       if (!round.submissions) round.submissions = [];
       round.submissions.push({
         id: track.id,
         title: track.title,
         artist: track.artist,
         uri: track.uri,
+        image: track.image || "",
         submittedBy: player,
         votes: 0
       });
@@ -479,17 +610,18 @@
       if (!state.lockedSongs) state.lockedSongs = {};
       state.lockedSongs[track.id] = {
         id: track.id,
+        normKey,
         title: track.title,
         artist: track.artist,
         uri: track.uri,
+        image: track.image || "",
         submittedBy: player,
         roundId: round.id,
         roundTitle: round.title
       };
-      state.lockedSongs[normKey] = state.lockedSongs[track.id];
 
       saveState();
-      showAlert(`Submitted "${track.title}" and locked it from future rounds!`, "success");
+      showAlert(`Submitted "${track.title}"! It's now locked from future rounds.`, "success");
       document.getElementById("searchResults").innerHTML = "";
       document.getElementById("songSearchInput").value = "";
     }
@@ -502,13 +634,14 @@
       saveState();
     }
 
-    // ---- ADMIN ----
+    // ---- ADMIN ACTIONS ----
     function selectRound(id) {
       state.currentRoundId = id;
       saveState();
     }
 
     function setRoundPhase(phase) {
+      if (!isAdmin) return;
       const round = getCurrentRound();
       round.phase = phase;
       saveState();
@@ -516,6 +649,7 @@
     }
 
     function createNewRound() {
+      if (!isAdmin) return;
       const title = document.getElementById("newRoundTitle").value.trim();
       const prompt = document.getElementById("newRoundPrompt").value.trim();
       if (!title) return showAlert("Enter a round title first.", "error");
@@ -530,18 +664,24 @@
     }
 
     function unlockSingleSong(key) {
+      if (!isAdmin) return;
       const item = state.lockedSongs[key];
       if (!item) return;
-      const normKey = normalizeKey(item.artist, item.title);
-      delete state.lockedSongs[item.id];
-      delete state.lockedSongs[normKey];
-      delete state.lockedSongs[key];
+      const targetId = item.id;
+      const targetNorm = item.normKey || normalizeKey(item.artist, item.title);
+      Object.keys(state.lockedSongs).forEach(k => {
+        const entry = state.lockedSongs[k];
+        if (entry.id === targetId || entry.normKey === targetNorm || normalizeKey(entry.artist, entry.title) === targetNorm) {
+          delete state.lockedSongs[k];
+        }
+      });
       saveState();
     }
 
     function openResetModal() { document.getElementById("resetModal").classList.remove("hidden"); }
     function closeResetModal() { document.getElementById("resetModal").classList.add("hidden"); }
     function confirmResetSongList() {
+      if (!isAdmin) return;
       state.lockedSongs = {};
       saveState();
       closeResetModal();
@@ -557,7 +697,7 @@
         lbl.textContent = "Spotify: Connected";
       } else {
         dot.className = "w-2 h-2 rounded-full bg-slate-500";
-        lbl.textContent = "Spotify: Demo";
+        lbl.textContent = "Spotify: Off";
       }
     }
 
@@ -617,7 +757,7 @@
           spotifyToken = data.access_token;
           localStorage.setItem(SPOTIFY_TOKEN_KEY, spotifyToken);
           window.history.replaceState({}, document.title, redirectUri);
-          showAlert("Connected to Spotify! Live search and playlist creation are now active.", "success");
+          showAlert("Connected to Spotify! Playlist creation is ready.", "success");
         }
       } catch (err) {
         console.error(err);
@@ -626,6 +766,7 @@
     }
 
     async function createPlaylistForCurrentRound() {
+      if (!isAdmin) return;
       const round = getCurrentRound();
       const uris = (round.submissions || []).map(s => s.uri).filter(Boolean);
       const box = document.getElementById("playlistResultBox");
@@ -635,12 +776,8 @@
       }
 
       if (!spotifyToken) {
-        box.classList.remove("hidden");
-        box.innerHTML = `
-          <div class="font-semibold text-emerald-300">Demo Mode: Spotify URIs Ready</div>
-          <p class="text-xs text-slate-400">Connect Spotify in the <b>Admin & Spotify</b> tab to auto-create the playlist directly in your account. For now, copy these URIs:</p>
-          <textarea readonly class="w-full h-24 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200">${uris.join("\n")}</textarea>
-        `;
+        showAlert("Connect your Spotify account in the Admin tab first.", "info");
+        switchTab("admin");
         return;
       }
 
@@ -665,7 +802,7 @@
         box.classList.remove("hidden");
         box.innerHTML = `<div class="text-emerald-300 font-semibold">Playlist created on Spotify!</div><a href="${pl.external_urls.spotify}" target="_blank" class="inline-block mt-1 underline text-white text-xs">Open "${escapeHtml(pl.name)}" in Spotify →</a>`;
       } catch (err) {
-        showAlert("Failed to create Spotify playlist. Try reconnecting Spotify in Admin.", "error");
+        showAlert("Failed to create Spotify playlist. Reconnect Spotify in Admin.", "error");
       }
     }
 

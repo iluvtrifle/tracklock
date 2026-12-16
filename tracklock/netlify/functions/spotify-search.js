@@ -16,7 +16,6 @@ exports.handler = async (event) => {
   }
 
   try {
-    // 1. Get a fresh Client Credentials token (no user login required)
     const authHeader = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
     const tokenRes = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST",
@@ -32,7 +31,6 @@ exports.handler = async (event) => {
       return { statusCode: 500, body: JSON.stringify({ error: "Failed to get Spotify token" }) };
     }
 
-    // 2. Search Spotify tracks
     const searchRes = await fetch(
       `https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`,
       { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
@@ -44,7 +42,8 @@ exports.handler = async (event) => {
       title: t.name,
       artist: t.artists.map((a) => a.name).join(", "),
       album: t.album.name,
-      uri: t.uri
+      uri: t.uri,
+      image: t.album?.images?.[1]?.url || t.album?.images?.[0]?.url || ""
     }));
 
     return {
